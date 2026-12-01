@@ -1,0 +1,52 @@
+version: '3.8'
+
+services:
+  mariadb:
+    image: mariadb:11.4
+    container_name: print_db
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: 3Dpint
+      MYSQL_DATABASE: print_tracker
+      MYSQL_USER: printuser
+      MYSQL_PASSWORD: 3Dprint
+    volumes:
+      - ./db_data:/var/lib/mysql
+    networks:
+      - print_net
+
+  phpmyadmin:
+    image: phpmyadmin/phpmyadmin
+    container_name: print_phpmyadmin
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    environment:
+      PMA_HOST: mariadb
+      UPLOAD_LIMIT: 64M
+    depends_on:
+      - mariadb
+    networks:
+      - print_net
+
+  app:
+    build: .
+    container_name: print_app
+    restart: unless-stopped
+    ports:
+      - "5000:5000"
+    environment:
+      DB_HOST: mariadb
+      DB_USER: admin
+      DB_PASSWORD: 3Dprint
+      DB_NAME: print_tracker
+    volumes:
+      - ./app:/app
+    depends_on:
+      - mariadb
+    networks:
+      - print_net
+
+networks:
+  print_net:
+    driver: bridge
