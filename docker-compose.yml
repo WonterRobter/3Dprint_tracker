@@ -1,12 +1,10 @@
-version: '3.8'
-
 services:
   mariadb:
     image: mariadb:11.4
     container_name: print_db
     restart: unless-stopped
     environment:
-      MYSQL_ROOT_PASSWORD: 3Dpint
+      MYSQL_ROOT_PASSWORD: 3Dprint
       MYSQL_DATABASE: print_tracker
       MYSQL_USER: printuser
       MYSQL_PASSWORD: 3Dprint
@@ -37,7 +35,7 @@ services:
       - "5000:5000"
     environment:
       DB_HOST: mariadb
-      DB_USER: admin
+      DB_USER: printuser
       DB_PASSWORD: 3Dprint
       DB_NAME: print_tracker
     volumes:

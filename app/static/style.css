@@ -1,0 +1,102 @@
+/* Basis & Achtergrond */
+body {
+    background-color: #121417;
+    color: #e9ecef;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+/* Navigatiebalk */
+.navbar {
+    background-color: #0b0d0f !important;
+    border-bottom: 1px solid #2b3035;
+}
+
+.nav-pills .nav-link {
+    color: #adb5bd;
+    transition: all 0.2s ease;
+}
+
+.nav-pills .nav-link:hover {
+    color: #ffffff;
+    background-color: rgba(255, 255, 255, 0.05);
+}
+
+.nav-pills .nav-link.active {
+    background-color: #0d6efd;
+    color: #ffffff;
+}
+
+/* Kaarten & KPI-tegels */
+.card {
+    border-radius: 10px;
+    border: 1px solid #2b3035;
+}
+
+.kpi-card {
+    background-color: rgba(255, 255, 255, 0.03);
+    transition: transform 0.15s ease, border-color 0.15s ease;
+}
+
+.kpi-card:hover {
+    transform: translateY(-2px);
+    border-color: #495057;
+}
+
+/* Tabellen */
+.table-dark {
+    --bs-table-bg: #0b0d0f;
+    --bs-table-hover-bg: #181c20;
+}
+
+.table thead th {
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    border-bottom-color: #2b3035;
+}
+
+.col-voorraad {
+    width: 28%;
+    min-width: 210px;
+}
+
+/* Formulieren */
+.form-control,
+.form-select {
+    background-color: #16191d;
+    border-color: #2b3035;
+    color: #f8f9fa;
+}
+
+.form-control:focus,
+.form-select:focus {
+    background-color: #1a1e23;
+    border-color: #0d6efd;
+    box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.2);
+}
+
+/* Filament Taartdiagram (Spool Pie) */
+.spool-pie {
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    background: conic-gradient(var(--pie-color, #198754) var(--pct, 100%), #2c3034 var(--pct, 100%));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    box-shadow: 0 0 0 2px #1a1d20;
+}
+
+.spool-pie-inner {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background-color: #0b0d0f;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: #f8f9fa;
+}

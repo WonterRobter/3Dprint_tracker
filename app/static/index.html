@@ -1,0 +1,884 @@
+<!DOCTYPE html>
+<html lang="nl" data-bs-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Print Kosten Tracker</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="/static/style.css" rel="stylesheet">
+</head>
+<body class="bg-dark text-light">
+
+<nav class="navbar navbar-expand-lg navbar-dark bg-black border-bottom border-secondary mb-4">
+    <div class="container">
+        <span class="navbar-brand fw-bold">
+            <i class="bi bi-box-seam text-primary me-2"></i>3D Print Tracker
+        </span>
+        <ul class="nav nav-pills ms-auto" id="mainTabs">
+            <li class="nav-item">
+                <button class="nav-link active" onclick="showTab('prints', this)">
+                    <i class="bi bi-speedometer2 me-1"></i>Dashboard & Prints
+                </button>
+            </li>
+            <li class="nav-item">
+                <button class="nav-link" onclick="showTab('filaments', this)">
+                    <i class="bi bi-disc me-1"></i>Filament Voorraad
+                </button>
+            </li>
+            <li class="nav-item">
+                <button class="nav-link" onclick="showTab('printers', this)">
+                    <i class="bi bi-printer me-1"></i>Printers
+                </button>
+            </li>
+        </ul>
+    </div>
+</nav>
+
+<div class="container pb-5">
+
+    <!-- ==================== TAB 1: DASHBOARD & PRINTS ==================== -->
+    <div id="tab-prints" class="tab-section">
+        <div class="row g-3 mb-4">
+            <div class="col-md-3 col-6">
+                <div class="card kpi-card h-100">
+                    <div class="card-body">
+                        <small class="text-secondary text-uppercase">Totale Kostprijs</small>
+                        <h3 class="mt-1 mb-0" id="kpi-kostprijs">€ 0.00</h3>
+                        <small class="text-success" id="kpi-verkoop">Verkoop: € 0.00</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 col-6">
+                <div class="card kpi-card h-100">
+                    <div class="card-body">
+                        <small class="text-secondary text-uppercase">Verbruikt Filament</small>
+                        <h3 class="mt-1 mb-0" id="kpi-meter">0.0 m</h3>
+                        <small class="text-info" id="kpi-gram">0 g</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 col-6">
+                <div class="card kpi-card h-100">
+                    <div class="card-body">
+                        <small class="text-secondary text-uppercase">Totale Printtijd</small>
+                        <h3 class="mt-1 mb-0" id="kpi-uren">0.0 uur</h3>
+                        <small class="text-secondary" id="kpi-dagen">0 actieve dagen</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 col-6">
+                <div class="card kpi-card h-100">
+                    <div class="card-body">
+                        <small class="text-secondary text-uppercase">Gem. Printtijd / Dag</small>
+                        <h3 class="mt-1 mb-0 text-warning" id="kpi-gem-dag">0.0 uur</h3>
+                        <small class="text-secondary">op dagen dat hij aanstaat</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="setup-warning" class="alert alert-warning d-none">
+            <i class="bi bi-exclamation-triangle me-2"></i>
+            Voeg eerst minstens één printer en één filamentrol toe via de tabbladen bovenaan voordat je een print kunt loggen.
+        </div>
+
+        <div id="print-form-card" class="card bg-black border-secondary mb-4">
+            <div class="card-header border-secondary fw-bold">
+                <i class="bi bi-plus-circle text-primary me-2"></i>Nieuwe Print Loggen
+            </div>
+            <div class="card-body">
+                <form id="form-print" class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label">Print Naam</label>
+                        <input type="text" id="p-naam" class="form-control" placeholder="bv. 3DBenchy" required>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Aantal (#)</label>
+                        <input type="number" id="p-aantal" class="form-control" value="1" min="1">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Printer</label>
+                        <select id="p-printer" class="form-select" required></select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Filament Rol</label>
+                        <select id="p-filament" class="form-select" required></select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Lengte (meter)</label>
+                        <input type="number" step="0.01" id="p-lengte" class="form-control" placeholder="bv. 3.44" required>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Duur (Uren)</label>
+                        <input type="number" id="p-uren" class="form-control" value="0" min="0">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Duur (Minuten)</label>
+                        <input type="number" id="p-minuten" class="form-control" value="30" min="0" max="59">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Stroom (€/kWh)</label>
+                        <input type="number" step="0.01" id="p-elektra" class="form-control" value="0.30">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Winstmarge (%)</label>
+                        <input type="number" step="1" id="p-marge" class="form-control" value="25">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Datum</label>
+                        <input type="date" id="p-datum" class="form-control">
+                    </div>
+                    <div class="col-12 text-end">
+                        <button type="submit" class="btn btn-primary px-4">
+                            <i class="bi bi-save me-1"></i>Print Opslaan
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div class="card bg-black border-secondary">
+            <div class="card-header border-secondary fw-bold">
+                <i class="bi bi-list-ul me-2"></i>Gelogde Prints
+            </div>
+            <div class="table-responsive">
+                <table class="table table-dark table-hover align-middle mb-0">
+                    <thead>
+                        <tr class="text-secondary">
+                            <th>Datum</th>
+                            <th>Print</th>
+                            <th>Printer & Filament</th>
+                            <th>Lengte / Gewicht</th>
+                            <th>Tijd</th>
+                            <th>Filament</th>
+                            <th>Stroom</th>
+                            <th>Machine</th>
+                            <th>Kostprijs</th>
+                            <th>Verkoop</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbody-prints"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== TAB 2: FILAMENT VOORRAAD ==================== -->
+    <div id="tab-filaments" class="tab-section d-none">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2 class="mb-0">Filament Inventaris</h2>
+            <span class="badge bg-primary fs-6" id="filament-waarde">Actieve Voorraadwaarde: € 0.00</span>
+        </div>
+
+        <div class="card bg-black border-secondary mb-4">
+            <div class="card-header border-secondary fw-bold">
+                <i class="bi bi-plus-circle text-primary me-2"></i>Nieuwe Filamentrol Toevoegen
+            </div>
+            <div class="card-body">
+                <form id="form-filament" class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label">Naam / Merk</label>
+                        <input type="text" id="f-naam" class="form-control" placeholder="bv. Real PLA Tough Black" required>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Materiaal</label>
+                        <select id="f-materiaal" class="form-select">
+                            <option value="PLA">PLA</option>
+                            <option value="PLA+">PLA+</option>
+                            <option value="PETG">PETG</option>
+                            <option value="TPU">TPU</option>
+                            <option value="ABS">ABS</option>
+                            <option value="LW-PLA">LW-PLA</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Diameter</label>
+                        <select id="f-diameter" class="form-select">
+                            <option value="1.75">1.75 mm</option>
+                            <option value="2.85">2.85 mm</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Prijs / rol (€)</label>
+                        <input type="number" step="0.01" id="f-prijs" class="form-control" placeholder="22.50" required>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Max. filament (g)</label>
+                        <input type="number" id="f-gewicht" class="form-control" value="1000" required>
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label">Lege spoel gewicht (g)</label>
+                        <input type="number" step="1" id="f-spoel" class="form-control" value="200" required>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Totaal gewicht op weegschaal (g, optioneel)</label>
+                        <input type="number" step="1" id="f-totaal" class="form-control" placeholder="Leeg = nieuwe volle rol">
+                    </div>
+                    <div class="col-md-5 d-flex align-items-end justify-content-end">
+                        <button type="submit" class="btn btn-primary px-4">Rol Opslaan</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div class="card bg-black border-secondary">
+            <div class="table-responsive">
+                <table class="table table-dark table-hover align-middle mb-0">
+                    <thead>
+                        <tr class="text-secondary">
+                            <th>Naam</th>
+                            <th>Type</th>
+                            <th>Prijs / Rol</th>
+                            <th>Spoel / Totaal</th>
+                            <th class="col-voorraad">Resterend Filament (g & m)</th>
+                            <th>Status</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbody-filaments"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== TAB 3: PRINTERS ==================== -->
+    <div id="tab-printers" class="tab-section d-none">
+        <h2 class="mb-4">Printers & Machinekosten Calculator</h2>
+
+        <div class="card bg-black border-secondary mb-4">
+            <div class="card-header border-secondary fw-bold">
+                <i class="bi bi-plus-circle text-primary me-2"></i>Printer Toevoegen
+            </div>
+            <div class="card-body">
+                <form id="form-printer" class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label">Printer Naam</label>
+                        <input type="text" id="pr-naam" class="form-control" placeholder="bv. Creality Ender 3 Pro" required>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Verbruik (Watt)</label>
+                        <input type="number" id="pr-watt" class="form-control calc-input" value="120" required>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Aankoopprijs (€)</label>
+                        <input type="number" step="0.01" id="pr-aankoop" class="form-control calc-input" value="200" required>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Aankoopdatum</label>
+                        <input type="date" id="pr-aankoopdatum" class="form-control calc-input" required>
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label">Vaste kosten / jaar (€)</label>
+                        <input type="number" step="0.01" id="pr-vaste" class="form-control calc-input" value="5" required>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Onderhoud / jaar (€)</label>
+                        <input type="number" step="0.01" id="pr-onderhoud" class="form-control calc-input" value="10" required>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Beschikbare uren/jr</label>
+                        <input type="number" id="pr-uren" class="form-control calc-input" value="3000" required>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Benutting (%)</label>
+                        <input type="number" step="1" id="pr-benutting" class="form-control calc-input" value="40" required>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Consumables (€/u)</label>
+                        <input type="number" step="0.01" id="pr-consumables" class="form-control calc-input" value="0.05" required>
+                    </div>
+
+                    <div class="col-12">
+                        <div class="p-3 rounded bg-secondary bg-opacity-10 border border-secondary d-flex flex-wrap justify-content-between align-items-center gap-3">
+                            <div>
+                                <small class="text-secondary d-block">Jaarlijkse afschrijving</small>
+                                <strong id="prev-afschrijving">€ 0.00 / jaar</strong>
+                            </div>
+                            <div>
+                                <small class="text-secondary d-block">Effectieve gebruiksuren</small>
+                                <strong id="prev-uren">1200 uur / jaar</strong>
+                            </div>
+                            <div>
+                                <small class="text-secondary d-block">Machinekost / uur (excl. stroom)</small>
+                                <strong class="text-info fs-5" id="prev-machinekost">€ 0.000 / uur</strong>
+                            </div>
+                            <div>
+                                <small class="text-secondary d-block">All-in uurprijs (incl. stroom + 25% marge)</small>
+                                <strong class="text-success fs-5" id="prev-allin">€ 0.000 / uur</strong>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-12 text-end">
+                        <button type="submit" class="btn btn-primary px-4">Printer Opslaan</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div class="row g-3" id="printers-list"></div>
+    </div>
+</div>
+
+<!-- ==================== MODAL 1: PRINT BEWERKEN ==================== -->
+<div class="modal fade" id="editPrintModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content bg-dark border-secondary">
+            <div class="modal-header border-secondary">
+                <h5 class="modal-title">Print Bewerken</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="form-edit-print">
+                <div class="modal-body row g-3">
+                    <input type="hidden" id="edit-p-id">
+                    <div class="col-md-6">
+                        <label class="form-label">Print Naam</label>
+                        <input type="text" id="edit-p-naam" class="form-control" required>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Aantal</label>
+                        <input type="number" id="edit-p-aantal" class="form-control" min="1" required>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Datum</label>
+                        <input type="date" id="edit-p-datum" class="form-control" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Printer</label>
+                        <select id="edit-p-printer" class="form-select" required></select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Filament Rol</label>
+                        <select id="edit-p-filament" class="form-select" required></select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Lengte (meter)</label>
+                        <input type="number" step="0.01" id="edit-p-lengte" class="form-control" required>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Uren</label>
+                        <input type="number" id="edit-p-uren" class="form-control" min="0" required>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Minuten</label>
+                        <input type="number" id="edit-p-minuten" class="form-control" min="0" max="59" required>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Stroom (€)</label>
+                        <input type="number" step="0.01" id="edit-p-elektra" class="form-control" required>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Winstmarge (%)</label>
+                        <input type="number" step="1" id="edit-p-marge" class="form-control" required>
+                    </div>
+                </div>
+                <div class="modal-footer border-secondary">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuleren</button>
+                    <button type="submit" class="btn btn-primary">Wijzigingen Opslaan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- ==================== MODAL 2: FILAMENT BEWERKEN ==================== -->
+<div class="modal fade" id="editFilamentModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content bg-dark border-secondary">
+            <div class="modal-header border-secondary">
+                <h5 class="modal-title">Filamentrol Bewerken</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="form-edit-filament">
+                <div class="modal-body row g-3">
+                    <input type="hidden" id="edit-f-id">
+                    <div class="col-md-6">
+                        <label class="form-label">Naam / Merk</label>
+                        <input type="text" id="edit-f-naam" class="form-control" required>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Materiaal</label>
+                        <select id="edit-f-materiaal" class="form-select">
+                            <option value="PLA">PLA</option>
+                            <option value="PLA+">PLA+</option>
+                            <option value="PETG">PETG</option>
+                            <option value="TPU">TPU</option>
+                            <option value="ABS">ABS</option>
+                            <option value="LW-PLA">LW-PLA</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Diameter</label>
+                        <select id="edit-f-diameter" class="form-select">
+                            <option value="1.75">1.75 mm</option>
+                            <option value="2.85">2.85 mm</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Prijs / rol (€)</label>
+                        <input type="number" step="0.01" id="edit-f-prijs" class="form-control" required>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Max. filament (g)</label>
+                        <input type="number" id="edit-f-gewicht" class="form-control" required>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Lege spoel (g)</label>
+                        <input type="number" step="1" id="edit-f-spoel" class="form-control" required>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Totaal gewicht (g)</label>
+                        <input type="number" step="0.1" id="edit-f-totaal" class="form-control" required>
+                    </div>
+                </div>
+                <div class="modal-footer border-secondary">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuleren</button>
+                    <button type="submit" class="btn btn-primary">Wijzigingen Opslaan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- ==================== MODAL 3: PRINTER BEWERKEN ==================== -->
+<div class="modal fade" id="editPrinterModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content bg-dark border-secondary">
+            <div class="modal-header border-secondary">
+                <h5 class="modal-title">Printer Bewerken</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="form-edit-printer">
+                <div class="modal-body row g-3">
+                    <input type="hidden" id="edit-pr-id">
+                    <div class="col-md-5">
+                        <label class="form-label">Printer Naam</label>
+                        <input type="text" id="edit-pr-naam" class="form-control" required>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Verbruik (W)</label>
+                        <input type="number" id="edit-pr-watt" class="form-control" required>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Aankoop (€)</label>
+                        <input type="number" step="0.01" id="edit-pr-aankoop" class="form-control" required>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Aankoopdatum</label>
+                        <input type="date" id="edit-pr-aankoopdatum" class="form-control" required>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Vaste kosten/jr (€)</label>
+                        <input type="number" step="0.01" id="edit-pr-vaste" class="form-control" required>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Onderhoud/jr (€)</label>
+                        <input type="number" step="0.01" id="edit-pr-onderhoud" class="form-control" required>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Uren/jr</label>
+                        <input type="number" id="edit-pr-uren" class="form-control" required>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Benutting (%)</label>
+                        <input type="number" step="1" id="edit-pr-benutting" class="form-control" required>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Consum. (€/u)</label>
+                        <input type="number" step="0.01" id="edit-pr-consumables" class="form-control" required>
+                    </div>
+                </div>
+                <div class="modal-footer border-secondary">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuleren</button>
+                    <button type="submit" class="btn btn-primary">Wijzigingen Opslaan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    let globalData = { prints: [], printers: [], filaments: [] };
+    const editPrintModal = new bootstrap.Modal(document.getElementById('editPrintModal'));
+    const editFilamentModal = new bootstrap.Modal(document.getElementById('editFilamentModal'));
+    const editPrinterModal = new bootstrap.Modal(document.getElementById('editPrinterModal'));
+
+    const todayStr = new Date().toISOString().split('T')[0];
+    document.getElementById('p-datum').value = todayStr;
+    document.getElementById('pr-aankoopdatum').value = todayStr;
+
+    function showTab(tabName, btn) {
+        document.querySelectorAll('.tab-section').forEach(el => el.classList.add('d-none'));
+        document.getElementById('tab-' + tabName).classList.remove('d-none');
+        document.querySelectorAll('#mainTabs .nav-link').forEach(el => el.classList.remove('active'));
+        btn.classList.add('active');
+    }
+
+    async function apiCall(url, method, bodyObj) {
+        const res = await fetch(url, {
+            method: method,
+            headers: { 'Content-Type': 'application/json' },
+            body: bodyObj ? JSON.stringify(bodyObj) : null
+        });
+        if (!res.ok) {
+            const text = await res.text();
+            alert('Fout bij opslaan! Details: ' + res.status);
+            console.error(text);
+            return false;
+        }
+        return true;
+    }
+
+    async function loadData() {
+        const res = await fetch('/api/data');
+        if (!res.ok) {
+            alert('Kan database niet laden.');
+            return;
+        }
+        const data = await res.json();
+        globalData = data;
+
+        // 1. KPI's
+        const totKost = data.prints.reduce((s, p) => s + p.totale_kostprijs, 0);
+        const totVerkoop = data.prints.reduce((s, p) => s + p.verkoopprijs, 0);
+        const totGram = data.prints.reduce((s, p) => s + p.gewicht_gram, 0);
+        const totMeter = data.prints.reduce((s, p) => s + p.lengte_meter, 0);
+        const totUren = data.prints.reduce((s, p) => s + p.duur_minuten, 0) / 60;
+
+        document.getElementById('kpi-kostprijs').textContent = '€ ' + totKost.toFixed(2);
+        document.getElementById('kpi-verkoop').textContent = 'Verkoop: € ' + totVerkoop.toFixed(2);
+        document.getElementById('kpi-meter').textContent = totMeter.toFixed(1) + ' m';
+        document.getElementById('kpi-gram').textContent = totGram.toFixed(0) + ' g';
+        document.getElementById('kpi-uren').textContent = totUren.toFixed(1) + ' uur';
+        document.getElementById('kpi-dagen').textContent = data.stats.unieke_dagen + ' actieve dagen';
+        document.getElementById('kpi-gem-dag').textContent = data.stats.gem_uren_per_dag.toFixed(1) + ' uur';
+
+        // 2. Dropdowns
+        const actieveFilaments = data.filaments.filter(f => f.actief);
+        const heeftBasis = data.printers.length > 0 && actieveFilaments.length > 0;
+        document.getElementById('setup-warning').classList.toggle('d-none', heeftBasis);
+        document.getElementById('print-form-card').classList.toggle('d-none', !heeftBasis);
+
+        const printerOpts = data.printers.map(p => `<option value="${p.id}">${p.naam} (${p.verbruik_watt}W)</option>`).join('');
+        const filOpts = actieveFilaments.map(f => `<option value="${f.id}">${f.naam} (${f.resterend_meter}m / ${Math.round(f.resterend_gram)}g)</option>`).join('');
+        const allFilOpts = data.filaments.map(f => `<option value="${f.id}">${f.naam}</option>`).join('');
+
+        document.getElementById('p-printer').innerHTML = printerOpts;
+        document.getElementById('p-filament').innerHTML = filOpts;
+        document.getElementById('edit-p-printer').innerHTML = printerOpts;
+        document.getElementById('edit-p-filament').innerHTML = allFilOpts;
+
+        // 3. Prints tabel
+        const tbodyPrints = document.getElementById('tbody-prints');
+        if (data.prints.length === 0) {
+            tbodyPrints.innerHTML = '<tr><td colspan="11" class="text-center text-secondary py-4">Nog geen prints geregistreerd.</td></tr>';
+        } else {
+            tbodyPrints.innerHTML = data.prints.map(p => `
+                <tr>
+                    <td>${p.datum}</td>
+                    <td class="fw-semibold">${p.naam} ${p.aantal > 1 ? `<span class="badge bg-secondary">${p.aantal}x</span>` : ''}</td>
+                    <td>
+                        <small class="d-block text-info">${p.printer_naam}</small>
+                        <small class="text-secondary">${p.filament_naam}</small>
+                    </td>
+                    <td>
+                        <div><strong>${p.lengte_meter.toFixed(2)} m</strong></div>
+                        <small class="text-secondary">${p.gewicht_gram.toFixed(1)} g</small>
+                    </td>
+                    <td>${Math.floor(p.duur_minuten / 60)}u ${p.duur_minuten % 60}m</td>
+                    <td>€ ${p.kosten_filament.toFixed(2)}</td>
+                    <td>€ ${p.kosten_elektra.toFixed(2)}</td>
+                    <td>€ ${p.kosten_machine.toFixed(2)}</td>
+                    <td class="fw-bold">€ ${p.totale_kostprijs.toFixed(2)}</td>
+                    <td class="fw-bold text-success">€ ${p.verkoopprijs.toFixed(2)}</td>
+                    <td class="text-end text-nowrap">
+                        <button onclick="openEditPrint(${p.id})" class="btn btn-sm btn-outline-primary me-1"><i class="bi bi-pencil"></i></button>
+                        <button onclick="deletePrint(${p.id})" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        // 4. Filaments tabel
+        const waarde = actieveFilaments.reduce((s, f) => s + (f.resterend_gram / f.gewicht_rol_gram) * f.prijs_per_rol, 0);
+        document.getElementById('filament-waarde').textContent = 'Actieve Voorraadwaarde: € ' + waarde.toFixed(2);
+
+        const tbodyFil = document.getElementById('tbody-filaments');
+        if (data.filaments.length === 0) {
+            tbodyFil.innerHTML = '<tr><td colspan="7" class="text-center text-secondary py-4">Nog geen filamentrollen toegevoegd.</td></tr>';
+        } else {
+            tbodyFil.innerHTML = data.filaments.map(f => {
+                const pct = Math.min(100, Math.max(0, Math.round((f.resterend_gram / f.gewicht_rol_gram) * 100)));
+                const pieColor = pct < 20 ? '#dc3545' : pct < 50 ? '#ffc107' : '#198754';
+                return `
+                    <tr class="${f.actief ? '' : 'opacity-50'}">
+                        <td class="fw-semibold">${f.naam}</td>
+                        <td><span class="badge bg-secondary">${f.materiaal} ${f.diameter}mm</span></td>
+                        <td>€ ${f.prijs_per_rol.toFixed(2)}</td>
+                        <td>
+                            <small class="d-block text-secondary">Spoel: ${f.spoel_gewicht_gram} g</small>
+                            <small class="text-light">Totaal: ${f.totaal_gewicht_gram} g</small>
+                        </td>
+                        <td>
+                            <div class="d-flex align-items-center gap-3">
+                                <div class="spool-pie" style="--pie-color: ${pieColor}; --pct: ${pct}%;">
+                                    <div class="spool-pie-inner">${pct}%</div>
+                                </div>
+                                <div class="small">
+                                    <div><strong>${Math.round(f.resterend_gram)}</strong> / ${f.gewicht_rol_gram} g</div>
+                                    <div class="text-info">${f.resterend_meter} m over</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td>${f.actief ? '<span class="badge bg-success">In gebruik</span>' : '<span class="badge bg-secondary">Op</span>'}</td>
+                        <td class="text-end text-nowrap">
+                            <button onclick="openEditFilament(${f.id})" class="btn btn-sm btn-outline-primary me-1"><i class="bi bi-pencil"></i></button>
+                            <button onclick="toggleFilament(${f.id})" class="btn btn-sm btn-outline-secondary">
+                                ${f.actief ? 'Archiveer' : 'Activeer'}
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // 5. Printers lijst
+        const printersList = document.getElementById('printers-list');
+        if (data.printers.length === 0) {
+            printersList.innerHTML = '<div class="col-12"><div class="alert alert-secondary text-center">Nog geen printers ingesteld.</div></div>';
+        } else {
+            printersList.innerHTML = data.printers.map(p => `
+                <div class="col-md-6">
+                    <div class="card bg-black border-secondary h-100">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <h4 class="mb-0">${p.naam}</h4>
+                                <button onclick="openEditPrinter(${p.id})" class="btn btn-sm btn-outline-primary">
+                                    <i class="bi bi-pencil me-1"></i>Bewerken
+                                </button>
+                            </div>
+                            <div class="d-flex flex-wrap gap-2 mb-3">
+                                <span class="badge bg-info text-dark">${p.verbruik_watt} W</span>
+                                <span class="badge bg-secondary">Aankoop: € ${p.aankoopprijs.toFixed(2)}</span>
+                                <span class="badge bg-secondary">Aankoopdatum: ${p.aankoopdatum}</span>
+                            </div>
+                            <div class="p-3 bg-secondary bg-opacity-10 rounded border border-secondary">
+                                <small class="text-secondary d-block">Berekende machinekost per uur (excl. stroom)</small>
+                                <strong class="fs-4 text-info">€ ${p.machinekost_per_uur.toFixed(3)} / uur</strong>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+    }
+
+    // --- MODALS OPENEN ---
+    function openEditPrint(id) {
+        const p = globalData.prints.find(x => x.id === id);
+        if (!p) return;
+        document.getElementById('edit-p-id').value = p.id;
+        document.getElementById('edit-p-naam').value = p.naam;
+        document.getElementById('edit-p-aantal').value = p.aantal;
+        document.getElementById('edit-p-datum').value = p.datum_iso;
+        document.getElementById('edit-p-printer').value = p.printer_id;
+        document.getElementById('edit-p-filament').value = p.filament_id;
+        document.getElementById('edit-p-lengte').value = p.lengte_meter;
+        document.getElementById('edit-p-uren').value = Math.floor(p.duur_minuten / 60);
+        document.getElementById('edit-p-minuten').value = p.duur_minuten % 60;
+        document.getElementById('edit-p-elektra').value = p.elektra_tarief_kwh;
+        document.getElementById('edit-p-marge').value = p.marge_procent;
+        editPrintModal.show();
+    }
+
+    function openEditFilament(id) {
+        const f = globalData.filaments.find(x => x.id === id);
+        if (!f) return;
+        document.getElementById('edit-f-id').value = f.id;
+        document.getElementById('edit-f-naam').value = f.naam;
+        document.getElementById('edit-f-materiaal').value = f.materiaal;
+        document.getElementById('edit-f-diameter').value = f.diameter;
+        document.getElementById('edit-f-prijs').value = f.prijs_per_rol;
+        document.getElementById('edit-f-gewicht').value = f.gewicht_rol_gram;
+        document.getElementById('edit-f-spoel').value = f.spoel_gewicht_gram;
+        document.getElementById('edit-f-totaal').value = f.totaal_gewicht_gram;
+        editFilamentModal.show();
+    }
+
+    function openEditPrinter(id) {
+        const p = globalData.printers.find(x => x.id === id);
+        if (!p) return;
+        document.getElementById('edit-pr-id').value = p.id;
+        document.getElementById('edit-pr-naam').value = p.naam;
+        document.getElementById('edit-pr-watt').value = p.verbruik_watt;
+        document.getElementById('edit-pr-aankoop').value = p.aankoopprijs;
+        document.getElementById('edit-pr-aankoopdatum').value = p.aankoopdatum_iso;
+        document.getElementById('edit-pr-vaste').value = p.vaste_kosten_jaar;
+        document.getElementById('edit-pr-onderhoud').value = p.onderhoud_jaar;
+        document.getElementById('edit-pr-uren').value = p.beschikbare_uren_jaar;
+        document.getElementById('edit-pr-benutting').value = p.benuttingsgraad_pct;
+        document.getElementById('edit-pr-consumables').value = p.consumables_per_uur;
+        editPrinterModal.show();
+    }
+
+    // --- EDIT SUBMITS ---
+    document.getElementById('form-edit-print').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const id = document.getElementById('edit-p-id').value;
+        const ok = await apiCall('/api/prints/' + id, 'PUT', {
+            naam: document.getElementById('edit-p-naam').value,
+            aantal: document.getElementById('edit-p-aantal').value,
+            datum: document.getElementById('edit-p-datum').value,
+            printer_id: document.getElementById('edit-p-printer').value,
+            filament_id: document.getElementById('edit-p-filament').value,
+            lengte_meter: document.getElementById('edit-p-lengte').value,
+            uren: document.getElementById('edit-p-uren').value,
+            minuten: document.getElementById('edit-p-minuten').value,
+            elektra_tarief: document.getElementById('edit-p-elektra').value,
+            marge_procent: document.getElementById('edit-p-marge').value
+        });
+        if (ok) { editPrintModal.hide(); loadData(); }
+    });
+
+    document.getElementById('form-edit-filament').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const id = document.getElementById('edit-f-id').value;
+        const ok = await apiCall('/api/filaments/' + id, 'PUT', {
+            naam: document.getElementById('edit-f-naam').value,
+            materiaal: document.getElementById('edit-f-materiaal').value,
+            diameter: document.getElementById('edit-f-diameter').value,
+            prijs_per_rol: document.getElementById('edit-f-prijs').value,
+            gewicht_rol_gram: document.getElementById('edit-f-gewicht').value,
+            spoel_gewicht_gram: document.getElementById('edit-f-spoel').value,
+            totaal_gewicht_gram: document.getElementById('edit-f-totaal').value
+        });
+        if (ok) { editFilamentModal.hide(); loadData(); }
+    });
+
+    document.getElementById('form-edit-printer').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const id = document.getElementById('edit-pr-id').value;
+        const ok = await apiCall('/api/printers/' + id, 'PUT', {
+            naam: document.getElementById('edit-pr-naam').value,
+            verbruik_watt: document.getElementById('edit-pr-watt').value,
+            aankoopprijs: document.getElementById('edit-pr-aankoop').value,
+            aankoopdatum: document.getElementById('edit-pr-aankoopdatum').value,
+            vaste_kosten_jaar: document.getElementById('edit-pr-vaste').value,
+            onderhoud_jaar: document.getElementById('edit-pr-onderhoud').value,
+            beschikbare_uren_jaar: document.getElementById('edit-pr-uren').value,
+            benuttingsgraad_pct: document.getElementById('edit-pr-benutting').value,
+            consumables_per_uur: document.getElementById('edit-pr-consumables').value
+        });
+        if (ok) { editPrinterModal.hide(); loadData(); }
+    });
+
+    // --- TOEVOEGEN SUBMITS ---
+    document.getElementById('form-print').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const ok = await apiCall('/api/prints', 'POST', {
+            naam: document.getElementById('p-naam').value,
+            aantal: document.getElementById('p-aantal').value,
+            printer_id: document.getElementById('p-printer').value,
+            filament_id: document.getElementById('p-filament').value,
+            lengte_meter: document.getElementById('p-lengte').value,
+            uren: document.getElementById('p-uren').value,
+            minuten: document.getElementById('p-minuten').value,
+            elektra_tarief: document.getElementById('p-elektra').value,
+            marge_procent: document.getElementById('p-marge').value,
+            datum: document.getElementById('p-datum').value
+        });
+        if (ok) {
+            document.getElementById('p-naam').value = '';
+            document.getElementById('p-lengte').value = '';
+            loadData();
+        }
+    });
+
+    document.getElementById('form-filament').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const ok = await apiCall('/api/filaments', 'POST', {
+            naam: document.getElementById('f-naam').value,
+            materiaal: document.getElementById('f-materiaal').value,
+            diameter: document.getElementById('f-diameter').value,
+            gewicht_rol_gram: document.getElementById('f-gewicht').value,
+            spoel_gewicht_gram: document.getElementById('f-spoel').value,
+            totaal_gewicht_gram: document.getElementById('f-totaal').value,
+            prijs_per_rol: document.getElementById('f-prijs').value
+        });
+        if (ok) {
+            e.target.reset();
+            document.getElementById('f-gewicht').value = 1000;
+            document.getElementById('f-spoel').value = 200;
+            loadData();
+        }
+    });
+
+    function updatePrinterPreview() {
+        const aankoop = parseFloat(document.getElementById('pr-aankoop').value) || 0;
+        const aankoopDatumStr = document.getElementById('pr-aankoopdatum').value;
+        const vaste = parseFloat(document.getElementById('pr-vaste').value) || 0;
+        const onderhoud = parseFloat(document.getElementById('pr-onderhoud').value) || 0;
+        const uren = parseFloat(document.getElementById('pr-uren').value) || 1;
+        const benutting = parseFloat(document.getElementById('pr-benutting').value) || 1;
+        const consumables = parseFloat(document.getElementById('pr-consumables').value) || 0;
+        const watt = parseFloat(document.getElementById('pr-watt').value) || 0;
+
+        let jaren = 1;
+        if (aankoopDatumStr) {
+            const diffDagen = (new Date() - new Date(aankoopDatumStr)) / (1000 * 60 * 60 * 24);
+            jaren = Math.max(diffDagen / 365.25, 1);
+        }
+
+        const afschrijving = (aankoop / jaren) + vaste + onderhoud;
+        const effUren = Math.max(uren * (benutting / 100), 1);
+        const machineKost = (afschrijving / effUren) + consumables;
+        const stroomUur = (watt / 1000) * 0.30;
+        const allIn = (machineKost + stroomUur) * 1.25;
+
+        document.getElementById('prev-afschrijving').textContent = '€ ' + afschrijving.toFixed(2) + ' / jaar';
+        document.getElementById('prev-uren').textContent = Math.round(effUren) + ' uur / jaar';
+        document.getElementById('prev-machinekost').textContent = '€ ' + machineKost.toFixed(3) + ' / uur';
+        document.getElementById('prev-allin').textContent = '€ ' + allIn.toFixed(3) + ' / uur';
+    }
+
+    document.querySelectorAll('.calc-input').forEach(el => el.addEventListener('input', updatePrinterPreview));
+    updatePrinterPreview();
+
+    document.getElementById('form-printer').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const ok = await apiCall('/api/printers', 'POST', {
+            naam: document.getElementById('pr-naam').value,
+            verbruik_watt: document.getElementById('pr-watt').value,
+            aankoopprijs: document.getElementById('pr-aankoop').value,
+            aankoopdatum: document.getElementById('pr-aankoopdatum').value,
+            vaste_kosten_jaar: document.getElementById('pr-vaste').value,
+            onderhoud_jaar: document.getElementById('pr-onderhoud').value,
+            beschikbare_uren_jaar: document.getElementById('pr-uren').value,
+            benuttingsgraad_pct: document.getElementById('pr-benutting').value,
+            consumables_per_uur: document.getElementById('pr-consumables').value
+        });
+        if (ok) {
+            document.getElementById('pr-naam').value = '';
+            loadData();
+        }
+    });
+
+    async function deletePrint(id) {
+        if (!confirm('Print verwijderen en voorraad terugzetten?')) return;
+        if (await apiCall('/api/prints/' + id, 'DELETE')) loadData();
+    }
+
+    async function toggleFilament(id) {
+        if (await apiCall('/api/filaments/' + id + '/toggle', 'POST')) loadData();
+    }
+
+    loadData();
+</script>
+
+</body>
+</html>
